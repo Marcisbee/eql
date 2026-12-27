@@ -1,4 +1,5 @@
 import { describe, it } from "jsr:@std/testing/bdd";
+import { spy } from "jsr:@std/testing/mock";
 import { expect } from "jsr:@std/expect";
 import { parseMessage, parseQuery } from "./parser.ts";
 import { generateQueryCode } from "./codegen.ts";
@@ -83,6 +84,24 @@ describe("arrays, objects, ranges", () => {
   it("parses empty array", () => {
     const ast = parseQuery("[]");
     expect(ast).toEqual({ type: "ArrayLiteral", elements: [] });
+  });
+
+  it("parses each numeric literal once across nested arrays and ranges", () => {
+    using convert = spy(globalThis, "Number");
+    parseQuery("[[[1, 2..3]], 4]");
+    expect(convert.calls.map(({ args }) => args[0])).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+    ]);
+  });
+
+  it("rejects incomplete and chained ranges in both modes", () => {
+    for (const source of ["[1..]", "[1..2..3]", "[0, [a..], 2]"]) {
+      expect(() => parseQuery(source)).toThrow("Parse error");
+      expect(() => parseMessage(`Items {${source}}`)).toThrow("Parse error");
+    }
   });
 
   it("parses array with literals and range", () => {

@@ -460,18 +460,16 @@ const parser = createParser(
       return zeroOrManySep(rule(this.ARRAY_ITEM), consume(Comma));
     },
 
-    ARRAY_ITEM() {
-      return or([
-        rule(this.RANGE_ITEM),
-        rule(this.OR),
-      ]);
-    },
-
-    RANGE_ITEM(): Grammar<RangeLiteral> {
+    /** Parse the shared expression once, then try the optional range suffix. */
+    ARRAY_ITEM(): Grammar<Expression> {
+      const rangeEnd = and(
+        [consume(Dot), consume(Dot), rule(this.OR)],
+        ([, , end]) => end,
+      );
       return and(
-        [rule(this.OR), consume(Dot), consume(Dot), rule(this.OR)],
-        ([start, , , end]) =>
-          ({ type: RANGE_LITERAL, start, end }) as RangeLiteral,
+        [rule(this.OR), zeroOrOne(rangeEnd)],
+        ([start, end]) =>
+          end === undefined ? start : { type: RANGE_LITERAL, start, end },
       );
     },
 
