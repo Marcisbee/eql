@@ -111,6 +111,19 @@ describe("edge: pipelines inside arithmetic", () => {
 });
 
 describe("edge: ranges & objects", () => {
+  it("distinguishes range dots from relative paths inside nested maps", () => {
+    const source =
+      "groups | map(.rows | map([[.id, ..id], .start...end, 1 . . (..limit + 1)]))";
+    const data = {
+      groups: [{ id: 7, limit: 1, rows: [{ id: 4, start: 2, end: 4 }] }],
+    };
+    const expected = [[[[4, 7], [2, 3, 4], [1, 2]]]];
+    expect(compileQuery(source)(data)).toEqual(expected);
+    expect(compileMessage(`Rows {${source}}`)(data)).toBe(
+      `Rows ${JSON.stringify(expected)}`,
+    );
+  });
+
   it("range normal inclusive", () => {
     // Codegen wraps range literal inside an array literal element => [f.range(...)] => [ [1,2,3,4] ]
     // Current runtime returns the expanded array as a nested element.
